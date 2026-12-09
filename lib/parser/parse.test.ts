@@ -56,6 +56,17 @@ describe("parseListings validation", () => {
     expect(warnings[0].message).toMatch(/inventory[\s\S]*date[\s\S]*price[\s\S]*unit/);
   });
 
+  it("finds the columns from the rows when the list has no header", () => {
+    const { listings, warnings } = parseListings([
+      [...row(417, "123456", "13-Nov-26", "$105"), ...row(405, "123457", "14-Nov-26", "$95", "1 Bedroom")],
+    ]);
+    expect(warnings).toEqual([]);
+    expect(listings.map((l) => [l.inventoryNumber, l.property, l.state, l.unitType, l.priceUsd])).toEqual([
+      ["123456", "Some Resort", "CO", "Studio", 105],
+      ["123457", "Some Resort", "CO", "1 Bedroom", 95],
+    ]);
+  });
+
   it("computes checkout = arrival + 7 days across month/year boundaries", () => {
     expect(parseArrival("28-Dec-26")).toEqual({ arrival: "2026-12-28", checkout: "2027-01-04" });
   });

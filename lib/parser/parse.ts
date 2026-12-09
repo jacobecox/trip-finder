@@ -31,9 +31,31 @@ function groupRows(items: TextItem[]): TextItem[][] {
   return rows.map((r) => r.sort((a, b) => a.x - b.x));
 }
 
+const isDataRow = (r: TextItem[]) => /^\d{6}$/.test(r.find((i) => i.str.trim())?.str.trim() ?? "");
+
+/**
+ * Column left edges read from the data rows themselves, for lists printed without a header row
+ * (the 12/8/2026 one): cells are left-aligned, so their x positions bunch up per column. A gap of
+ * COL_GAP or more starts a new column ("$" and the amount of a price sit closer than that).
+ */
+const COL_GAP = 12;
+function dataStarts(rows: TextItem[][]): number[] | null {
+  const xs = rows
+    .filter(isDataRow)
+    .flatMap((r) => r.filter((i) => i.str.trim()).map((i) => i.x))
+    .sort((a, b) => a - b);
+  const starts: number[] = [];
+  let prev = -Infinity;
+  for (const x of xs) {
+    if (x - prev >= COL_GAP) starts.push(x);
+    prev = x;
+  }
+  return starts.length === COLS.length ? starts : null;
+}
+
 /** Header column left edges: distinct x of header items (everything above the first data row). */
 function headerStarts(rows: TextItem[][]): { starts: number[]; firstDataIdx: number } | null {
-  const firstDataIdx = rows.findIndex((r) => /^\d{6}$/.test(r.find((i) => i.str.trim())?.str.trim() ?? ""));
+  const firstDataIdx = rows.findIndex(isDataRow);
   if (firstDataIdx < 0) return null;
   const xs: number[] = [];
   for (const row of rows.slice(0, firstDataIdx))
@@ -74,11 +96,19 @@ export function parseListings(pages: TextItem[][]): ParseResult {
   const listings: ParsedListing[] = [];
   const warnings: ParseWarning[] = [];
   const seen = new Set<string>();
+  const pageRows = pages.map((items) => groupRows(items.filter((i) => i.str.length > 0)));
+  // without a header row, columns come from the data rows of the whole list (a short last page
+  // may have a column that's blank in every row)
+  let fallback: number[] | null | undefined;
 
-  pages.forEach((items, pi) => {
+  pageRows.forEach((rows, pi) => {
     const page = pi + 1;
-    const rows = groupRows(items.filter((i) => i.str.length > 0));
-    const hdr = headerStarts(rows);
+    let hdr = headerStarts(rows);
+    if (!hdr) {
+      const firstDataIdx = rows.findIndex(isDataRow);
+      if (fallback === undefined) fallback = dataStarts(pageRows.flat());
+      if (firstDataIdx >= 0 && fallback) hdr = { starts: fallback, firstDataIdx };
+    }
     if (!hdr) {
       if (rows.some((r) => r.some((i) => i.str.trim())))
         warnings.push({ page, row: 0, message: "No table header/data rows found on page" });
