@@ -3,7 +3,7 @@ import { apiUsage, flightQuote, getDb, listing, property, propertyAirport } from
 import { getLatestUpload, getSettings } from "@/lib/queries";
 import { QuotaError } from "@/lib/geo/util";
 import { quoteKey, searchAirports, searchOrigins } from "./keys";
-import { passengersFor, passengersKey, searchFares, type FareSearch } from "./serpapi";
+import { passengersKey, SEARCH_PASSENGERS, searchFares, type FareSearch } from "./serpapi";
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
@@ -48,7 +48,7 @@ export async function neededSearches(s: Settings): Promise<FareSearch[]> {
     .select()
     .from(propertyAirport)
     .where(inArray(propertyAirport.propertyId, [...new Set(rows.map((r) => r.propertyId))]));
-  const passengers = passengersFor(s.tickets, s.lapInfants);
+  const passengers = SEARCH_PASSENGERS;
   const out = new Map<string, FareSearch>();
   for (const r of rows) {
     const list = searchAirports(airports.filter((a) => a.propertyId === r.propertyId), s.maxAirports);

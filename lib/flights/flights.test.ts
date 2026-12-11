@@ -4,7 +4,7 @@ import cosDen from "./__fixtures__/serpapi-bigbear-cos-den.json";
 import { airportByIata, nearbyAirports, selectCandidates, type Reachable } from "./airports";
 import { chooseFare } from "./choose";
 import { searchAirports, searchOrigins } from "./keys";
-import { parseFares, passengersFor } from "./serpapi";
+import { parseFares } from "./serpapi";
 
 const rules = { maxDriveHours: 2.5, hubMaxDriveHours: 4, maxAirports: 7 };
 const r = (iata: string, hours: number, large = true): Reachable => ({ iata, large, hours, miles: hours * 50 });
@@ -157,10 +157,3 @@ describe("searchOrigins", () => {
   });
 });
 
-describe("passengersFor", () => {
-  it("first two seats are adults; lap infants need an adult each", () => {
-    expect(passengersFor(3, 1)).toEqual({ adults: 2, children: 1, lapInfants: 1 });
-    expect(passengersFor(1, 3)).toEqual({ adults: 1, children: 0, lapInfants: 1 });
-    expect(passengersFor(4, 0)).toEqual({ adults: 2, children: 2, lapInfants: 0 });
-  });
-});

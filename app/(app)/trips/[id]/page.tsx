@@ -67,7 +67,7 @@ export default async function TripPage({ params }: Props) {
   const nights = nightsBetween(r.arrivalDate, r.checkoutDate);
   const quote = r.travelMode === "fly" && r.fareSource === "quote" && r.fare && "iata" in r.fare ? r.fare : null;
   // Search by name (near the located spot) so the maps app opens the resort's own place page, with reviews
-  // Fares are quoted for the whole party; per seat is that total split evenly (no extra searches)
+  // Fares are searched per person (older ones for the whole party, split evenly)
   // (airfare only; the Flights figure also counts layover time and getting to the airport)
   const perSeat = quote && s.tickets > 1 ? quote.fareUsd / quote.seats : null;
   const mapsQuery = `${r.property}, ${[r.city, r.state].filter(Boolean).join(", ")}`;
@@ -123,7 +123,7 @@ export default async function TripPage({ params }: Props) {
             )}
             {perSeat && (
               <>
-                Airfare is about {fmtUsd(perSeat)} per seat ({s.tickets} seats{s.lapInfants > 0 ? " + lap infant" : ""}).
+                Airfare is {quote?.seats === 1 ? "" : "about "}{fmtUsd(perSeat)} per seat × {s.tickets} seats.
               </>
             )}
           </p>

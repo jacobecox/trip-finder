@@ -6,12 +6,13 @@ export interface Passengers {
   children: number;
   lapInfants: number;
 }
+/**
+ * Fares are searched for one adult and multiplied by the seats needed (scoring.ts): the per-person
+ * price is the real one, rather than a party total split evenly, and changing "Plane tickets" never
+ * needs new searches. Lap infants aren't priced.
+ */
+export const SEARCH_PASSENGERS: Passengers = { adults: 1, children: 0, lapInfants: 0 };
 export const passengersKey = (p: Passengers) => `${p.adults}/${p.children}/${p.lapInfants}`;
-/** `tickets` seats (first two are adults) plus lap infants. */
-export const passengersFor = (tickets: number, lapInfants: number): Passengers => {
-  const adults = Math.max(1, Math.min(2, tickets));
-  return { adults, children: Math.max(0, tickets - adults), lapInfants: Math.max(0, Math.min(lapInfants, adults)) };
-};
 
 export interface FareSearch {
   origin: string; // one or more departure airports, comma-separated

@@ -200,7 +200,7 @@ export default function SettingsForm({
             <span className={hint}>Seats to buy (a baby on a lap doesn&apos;t need one)</span>,
           )}
           {admin &&
-            field("lapInfants", "Lap infants", <span className={hint}>No seat; may still cost on intl flights</span>)}
+            field("lapInfants", "Lap infants", <span className={hint}>No seat; not included in flight prices</span>)}
           {field("mpg", "Car MPG")}
           {field("gasPriceUsd", "Gas price ($/gal)")}
         </div>

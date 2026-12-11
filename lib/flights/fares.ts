@@ -3,7 +3,7 @@ import { flightQuote, getDb, propertyAirport } from "@/lib/db";
 import type { FareOption } from "@/lib/db/schema";
 import { chooseFare, type CandidateAirport, type ChosenFare } from "./choose";
 import { quoteKey, searchAirports, searchOrigins } from "./keys";
-import { passengersFor, passengersKey } from "./serpapi";
+import { passengersKey, SEARCH_PASSENGERS } from "./serpapi";
 
 export interface OriginFare extends ChosenFare {
   origin: string; // departure airport
@@ -90,9 +90,9 @@ export async function faresFor<T extends { propertyId: number; arrivalDate: stri
   const quotes = dates.length
     ? await getDb().select().from(flightQuote).where(inArray(flightQuote.outboundDate, dates))
     : [];
-  // Keyed without passengers: a fare searched for another seat count still beats a distance guess
-  // (scoring scales it per seat), so changing "Plane tickets" never hides the real prices.
-  const passengers = passengersKey(passengersFor(s.tickets, s.lapInfants));
+  // Keyed without passengers: a fare searched for another seat count (older quotes were for the
+  // whole party) still beats a distance guess, since scoring scales it per seat. One-adult quotes win.
+  const passengers = passengersKey(SEARCH_PASSENGERS);
   const byKey = new Map<string, (typeof quotes)[number]>();
   for (const q of quotes) {
     if (q.status === "failed") continue;

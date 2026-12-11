@@ -394,20 +394,20 @@ describe("flight fares", () => {
     expect(await fareStatus()).toMatchObject({ remaining: 1, refreshable: 1, usage: 0, cap: 240 });
     expect(await runFareBatch()).toMatchObject({ searched: 1, remaining: 0, usage: 1 });
     expect(searchFares).toHaveBeenCalledWith(
-      expect.objectContaining({ origin: "COS,DEN", outboundDate: "2030-03-02", passengers: { adults: 2, children: 1, lapInfants: 1 } }),
+      expect.objectContaining({ origin: "COS,DEN", outboundDate: "2030-03-02", passengers: { adults: 1, children: 0, lapInfants: 0 } }),
     );
     expect(searchFares.mock.calls[0][0].airports).toEqual(a.map((x) => x.iata).sort());
 
     // the farther airport is $100 cheaper; +0.5 h each way costs 2 × 0.5 × $25 + gas, so it wins
-    expect(await fareOf("Resort")).toMatchObject({ iata: far, fareUsd: 900, nearestIata: near, seats: 3, searchUrl: "https://g/flights" });
+    expect(await fareOf("Resort")).toMatchObject({ iata: far, fareUsd: 900, nearestIata: near, seats: 1, searchUrl: "https://g/flights" });
     expect(await fareOf("Near")).toBeNull(); // drivable
 
     // cached: nothing to do
     expect(await runFareBatch()).toMatchObject({ searched: 0, remaining: 0 });
     expect(searchFares).toHaveBeenCalledTimes(1);
-    // a different seat count reuses it (scaled) instead of searching again
+    // searched per person, so a different seat count needs no new search at all
     await db.update(settings).set({ tickets: 1 });
-    expect(await fareStatus()).toMatchObject({ remaining: 0, refreshable: 1 });
+    expect(await fareStatus()).toMatchObject({ remaining: 0, refreshable: 0 });
   });
 
   it("DEN: searched with COS, wins only after its drive + parking; the toggle shows either airport", async () => {

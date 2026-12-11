@@ -33,7 +33,7 @@ export default async function GuidePage() {
           </li>
           <li>
             <b>Whole trip price</b> (yellow, top right) = <b>Stay</b> + <b>Flights</b> (or <b>Gas</b> when we&apos;d
-            drive). Flights are round trip for {s.tickets} seats{s.lapInfants > 0 ? `, with ${s.lapInfants} lap infant` : ""}.
+            drive). Flights are the round-trip price for one person times {s.tickets} seats.
           </li>
           <li>
             <b>Dates</b>: check-in to check-out, how many nights, and how soon it starts.

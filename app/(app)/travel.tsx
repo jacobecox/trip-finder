@@ -171,7 +171,7 @@ type Quote = Extract<FareInfo, { iata: string }>;
 export function flightFacts(f: Quote, tickets: number) {
   const others = Object.values(f.byOrigin ?? {}).filter((o) => o.origin !== f.origin);
   return [
-    `${f.airline}: $${Math.round(f.fareUsd)} round trip for ${f.seats} seats`,
+    `${f.airline}: $${Math.round(f.fareUsd)} round trip ${f.seats === 1 ? "per person" : `for ${f.seats} seats`}`,
     f.stops > 0 &&
       (f.layovers?.length
         ? `Stops: ${f.layovers.map((l) => `${l.iata} ${fmtMinutes(l.minutes)}${l.overnight ? " overnight" : ""}`).join(", ")}`
@@ -185,7 +185,7 @@ export function flightFacts(f: Quote, tickets: number) {
     ...others.map(
       (o) => `From ${o.origin}: $${Math.round(originCost(o))} all-in (${o.iata}, ${o.stops === 0 ? "nonstop" : `${o.stops} stop`})`,
     ),
-    tickets !== f.seats && `Scaled to ${tickets} seats`,
+    tickets !== f.seats && (f.seats === 1 ? `× ${tickets} seats` : `Scaled to ${tickets} seats`),
     `Priced ${fmtDate(f.fetchedAt.slice(0, 10))}`,
   ].filter((x): x is string => !!x);
 }
