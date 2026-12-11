@@ -1,10 +1,13 @@
 import { Icon } from "@/components/icon";
-import { BedDouble, CalendarDays, Car, Compass, ExternalLink, Gauge, Plane, type LucideIcon } from "lucide-react";
+import { BedDouble, CalendarDays, Car, Compass, ExternalLink, Gauge, Globe, Plane, Search, type LucideIcon } from "lucide-react";
+import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { currentEmail } from "@/lib/auth";
+import { getDb, property } from "@/lib/db";
+import { placesEnabled, placeWebsite } from "@/lib/photos/google";
 import { daysUntil, fmtCountdown, fmtHours, fmtMiles, fmtShortDate, fmtUsd, nightsBetween } from "@/lib/format";
 import { TAG_EMOJI, TAG_LABELS, type Tag } from "@/lib/tags/constants";
 import { getTrip } from "@/lib/trip";
@@ -133,6 +136,9 @@ export default async function TripPage({ params }: Props) {
             title={r.property}
             text={`${r.property}, ${fmtDay(r.arrivalDate)} – ${fmtDay(r.checkoutDate)}: about ${fmtUsd(r.totalUsd)} all in`}
           />
+          <Suspense fallback={<ResortSearchLink query={mapsQuery} />}>
+            <ResortLink propertyId={r.propertyId} query={mapsQuery} />
+          </Suspense>
           {quote?.searchUrl && (
             <a className="btn btn-primary" href={quote.searchUrl} target="_blank" rel="noreferrer">
               <Icon as={Plane} className="text-current" /> Google Flights <Icon as={ExternalLink} className="text-current" />
@@ -237,6 +243,26 @@ const forecastOf = cache(async (id: number, lat: number | null, lng: number | nu
 const withForecast = async (r: WeatherRow) => ({ ...r, forecast: await forecastOf(r.id, r.lat, r.lng, r.arrivalDate, r.checkoutDate) });
 
 const PHOTO_CLASS = "-mx-4 -mt-4 aspect-[2/1] sm:-mx-5 sm:-mt-5 border-b border-line";
+
+/** The resort's own website (from its Google place); a web search for it when there's none. */
+async function ResortLink({ propertyId, query }: { propertyId: number; query: string }) {
+  const [p] = await getDb().select({ placeId: property.googlePlaceId }).from(property).where(eq(property.id, propertyId));
+  const site = p?.placeId && placesEnabled() ? await placeWebsite(p.placeId) : null;
+  if (!site) return <ResortSearchLink query={query} />;
+  return (
+    <a className="btn btn-secondary" href={site} target="_blank" rel="noreferrer">
+      <Icon as={Globe} className="text-current" /> Resort website <Icon as={ExternalLink} className="text-current" />
+    </a>
+  );
+}
+
+function ResortSearchLink({ query }: { query: string }) {
+  return (
+    <a className="btn btn-secondary" href={`https://www.google.com/search?q=${encodeURIComponent(query)}`} target="_blank" rel="noreferrer">
+      <Icon as={Search} className="text-current" /> Look up the resort <Icon as={ExternalLink} className="text-current" />
+    </a>
+  );
+}
 
 async function ForecastChip({ r, nights }: { r: WeatherRow; nights: number }) {
   return <WeatherChip r={await withForecast(r)} nights={nights} />;

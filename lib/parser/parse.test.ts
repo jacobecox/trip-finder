@@ -71,3 +71,11 @@ describe("parseListings validation", () => {
     expect(parseArrival("28-Dec-26")).toEqual({ arrival: "2026-12-28", checkout: "2027-01-04" });
   });
 });
+
+describe("unit sizes", async () => {
+  const { atLeastLabel, bedroomsIn } = await import("./types");
+  it("counts bedrooms and labels minimums", () => {
+    expect(["Studio", "1 Bedroom", "3 Bedroom", "Castle"].map(bedroomsIn)).toEqual([0, 1, 3, 0]);
+    expect([atLeastLabel("1 Bedroom"), atLeastLabel("2 Bedroom")]).toEqual(["1+ bedroom", "2+ bedrooms"]);
+  });
+});

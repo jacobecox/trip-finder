@@ -7,6 +7,14 @@ export interface TextItem {
 export const UNIT_TYPES = ["Studio", "1 Bedroom", "2 Bedroom", "3 Bedroom", "4 Bedroom"] as const;
 export type UnitType = (typeof UNIT_TYPES)[number];
 
+/** Bedrooms in a unit type (a studio has none). */
+export const bedroomsIn = (unit: string) => Math.max(0, UNIT_TYPES.indexOf(unit as UnitType));
+/** "2 Bedroom" as a minimum: "2+ bedrooms". */
+export const atLeastLabel = (unit: string) => {
+  const n = bedroomsIn(unit);
+  return `${n}+ bedroom${n === 1 ? "" : "s"}`;
+};
+
 export interface ParsedListing {
   inventoryNumber: string;
   arrivalDate: string; // YYYY-MM-DD

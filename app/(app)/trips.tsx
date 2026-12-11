@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/icon";
+import { atLeastLabel, bedroomsIn } from "@/lib/parser/types";
 import { Car, LayoutGrid, Map as MapIcon, Rows3, Search as SearchIcon, Sparkles, TrendingDown, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
@@ -147,7 +148,15 @@ export default function Trips({
   const dayCounts = useMemo(() => stayDayCounts(raw), [raw]);
   const preset = PRESETS.findIndex((p) => p.sort.key === sort.key && p.sort.dir === sort.dir);
 
-  const units = useMemo(() => [...new Set(rows.map((r) => r.unitType))].sort(), [rows]);
+  // minimum sizes: "2+ bedrooms" shows 2, 3 and 4 bedroom units (a studio minimum would be everything)
+  const units = useMemo(
+    () =>
+      [...new Set(rows.map((r) => r.unitType))]
+        .filter((u) => bedroomsIn(u) > 0)
+        .sort((a, b) => bedroomsIn(a) - bedroomsIn(b))
+        .map((u) => ({ value: u, label: atLeastLabel(u) })),
+    [rows],
+  );
   const countries = useMemo(() => [...new Set(rows.map((r) => r.country))].sort(), [rows]);
   const states = useMemo(
     () => [...new Set(rows.filter((r) => !f.country || r.country === f.country).map((r) => r.state).filter(Boolean))].sort(),
@@ -174,7 +183,7 @@ export default function Trips({
           (!f.drivableOnly || r.isDrivable) &&
           (!f.newOnly || r.isNew) &&
           (!f.dropsOnly || r.priceDropUsd > 0) &&
-          (!f.unit || r.unitType === f.unit) &&
+          (!f.unit || bedroomsIn(r.unitType) >= bedroomsIn(f.unit)) &&
           (!f.country || r.country === f.country) &&
           (!f.state || r.state === f.state) &&
           (!f.tag || r.tags.includes(f.tag)),
@@ -420,15 +429,22 @@ export default function Trips({
   );
 }
 
-function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
+type Option = string | { value: string; label: string };
+function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Option[] }) {
   return (
     <label className="block space-y-1">
       <span className="label">{label}</span>
       <select className="field w-full" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">All</option>
-        {options.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
+        {options.map((o) =>
+          typeof o === "string" ? (
+            <option key={o}>{o}</option>
+          ) : (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ),
+        )}
       </select>
     </label>
   );

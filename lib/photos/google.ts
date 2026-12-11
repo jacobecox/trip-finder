@@ -50,6 +50,29 @@ export async function findPlaceId(p: { name: string; city: string; state: string
   return near?.id ?? null;
 }
 
+/**
+ * The resort's own website from its Google place, or null. Not stored (Google's terms only allow
+ * keeping the place id): fetched when a trip page is viewed and cached for 30 days, so each resort
+ * costs about one Place Details call a month (1,000 free).
+ */
+export async function placeWebsite(placeId: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${BASE}/places/${encodeURIComponent(placeId)}`, {
+      headers: { "X-Goog-Api-Key": key(), "X-Goog-FieldMask": "websiteUri" },
+      signal: AbortSignal.timeout(5_000),
+      next: { revalidate: 30 * 86_400 },
+    });
+    if (!res.ok) return null;
+    const uri = ((await res.json()) as { websiteUri?: string }).websiteUri;
+    if (!uri || !/^https?:\/\//.test(uri)) return null;
+    const url = new URL(uri);
+    for (const k of [...url.searchParams.keys()]) if (k.startsWith("utm_")) url.searchParams.delete(k); // Google listing tracking
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 export interface PhotoMeta {
   name: string;
   author: string | null;
